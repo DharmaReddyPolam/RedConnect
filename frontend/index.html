@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>RedConnect | Centralized Blood Request System</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Urgency badge styles (Style A - color badges) */
+    .urgency-badge { display:inline-block; padding:6px 10px; border-radius:20px; font-weight:700; font-size:0.85rem; color:#fff; }
+    .urgency-critical { background: #c62828; } /* red */
+    .urgency-high { background: #fb8c00; }     /* orange */
+    .urgency-medium { background: #f4b400; }   /* yellow */
+    .urgency-low { background: #0f9d58; }      /* green */
+    .ml-score { font-weight:800; color:#b31217; }
+    /* make table cell narrow for score */
+    .ml-col { width:110px; text-align:center; }
+  </style>
+</head>
+<body>
+  <!-- ENTRY -->
+  <section id="entry-page" class="screen active gradient-bg">
+    <div class="center-box">
+      <h1>RedConnect</h1>
+      <p>Centralized Blood Request & Donation Coordination</p>
+      <div class="entry-actions">
+        <button id="admin-login-btn" class="btn white entry-btn">Admin Login</button>
+        <button id="user-login-btn" class="btn white entry-btn">Login as User</button>
+        <button id="register-user-btn" class="btn white entry-btn">Register as User</button>
+      </div>
+      <button id="enter-app" class="btn small white-border">Open App (Guest)</button>
+    </div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="auth" class="screen gradient-bg">
+    <div class="auth-card" role="dialog" aria-modal="true">
+      <h2 id="auth-title">Login</h2>
+
+      <form id="login-form" class="form">
+        <label>Email</label>
+        <input id="login-email" type="email" autocomplete="off" required />
+        <label>Password</label>
+        <input id="login-password" type="password" autocomplete="new-password" required />
+        <div id="login-error" class="error"></div>
+        <div class="auth-row">
+          <button type="submit" class="btn red full">Login</button>
+        </div>
+        <div class="auth-links"><a href="#" id="to-signup-inline">Register as User</a></div>
+        <div class="auth-actions"><button id="back-role" type="button" class="btn small white-border">← Back</button></div>
+      </form>
+
+      <form id="signup-form" class="form" style="display:none">
+        <label>Name</label>
+        <input id="signup-name" autocomplete="name" required />
+        <label>Email</label>
+        <input id="signup-email" type="email" autocomplete="email" required />
+        <label>Password</label>
+        <input id="signup-password" type="password" autocomplete="new-password" required />
+        <div id="signup-success" class="success"></div>
+        <div class="auth-row"><button type="submit" class="btn red full">Create Account</button></div>
+        <div class="auth-links"><a href="#" id="to-login-inline">Back to Login</a></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <div id="app" class="screen">
+    <header class="topbar gradient-bg">
+      <div class="brand">🩸 RedConnect</div>
+      <div class="top-controls">
+        <span id="role-badge" class="badge">Guest</span>
+        <button id="logout-btn" class="btn small white-border" style="display:none">Logout</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav>
+          <ul>
+            <li><a href="#" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+            <li class="admin-only"><a href="#" class="nav-link" data-page="view-donors">View Donors</a></li>
+            <li class="admin-only"><a href="#" class="nav-link" data-page="view-requests">View Requests</a></li>
+            <li class="admin-only"><a href="#" class="nav-link" data-page="analytics">Analytics</a></li>
+            <li class="admin-only"><a href="#" class="nav-link" data-page="manage-users">Manage Users</a></li>
+            <li class="user-only"><a href="#" class="nav-link" data-page="add-donor">Add Donor</a></li>
+            <li class="user-only"><a href="#" class="nav-link" data-page="request-blood">Request Blood</a></li>
+            <li class="user-only"><a href="#" id="open-pending-search" class="nav-link" data-page="pending-search">Search Pending Requests</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <section id="dashboard" class="page active">
+          <h2>Welcome to RedConnect</h2>
+          <p class="welcome-msg">Your central hub for blood requests, donors, and updates.</p>
+
+          <div class="dash-grid">
+            <div class="panel">
+              <h3>Recent Activity</h3>
+              <ul id="activity-list" class="activity-panel"></ul>
+              <div style="margin-top:12px;"><button class="btn red" id="view-history-btn">View Full History</button></div>
+            </div>
+
+            <div class="panel">
+              <h3>Quick Actions</h3>
+              <div class="quick-actions">
+                <button id="open-add-donor" class="btn white full">Add Donor</button>
+                <button id="open-request-blood" class="btn white full">Request Blood</button>
+                <button id="open-analytics-modal-btn" class="btn red full admin-only">Open Analytics</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-panels" style="margin-top:16px;">
+            <div class="panel my-panel">
+              <h3>My Donors</h3>
+              <ul id="my-donors-list" class="history-list"></ul>
+            </div>
+            <div class="panel my-panel">
+              <h3>My Requests</h3>
+              <ul id="my-requests-list" class="history-list"></ul>
+            </div>
+          </div>
+
+          <div id="history-popup" class="panel history-popup" style="display:none; margin-top:12px;">
+            <h3>Full History</h3>
+            <ul id="history-list" class="history-list"></ul>
+            <div style="margin-top:8px;"><button class="btn small white" id="close-history">Close</button></div>
+          </div>
+        </section>
+
+        <section id="view-donors" class="page">
+          <h2>All Donors</h2>
+          <input id="donor-search" placeholder="Search donors..." />
+          <table class="table"><thead><tr><th>Name</th><th>Blood</th><th>City</th><th>Pincode</th><th>Contact</th><th>Units</th><th>Action</th></tr></thead><tbody id="donor-table"></tbody></table>
+        </section>
+
+        <section id="view-requests" class="page">
+          <h2>All Requests</h2>
+          <input id="request-search" placeholder="Search requests..." />
+          <table class="table"><thead><tr><th>Patient</th><th>Blood</th><th>Units</th><th>City</th><th>Pincode</th><th>Contact</th><th>Status</th><th class="ml-col">ML Urgency</th><th>Urgency Level</th><th>Action</th></tr></thead><tbody id="request-table"></tbody></table>
+        </section>
+
+        <section id="pending-search" class="page">
+          <h2>Search Pending Requests</h2>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+            <input id="pending-blood" placeholder="Blood e.g. O+" />
+            <input id="pending-location" placeholder="City" />
+            <input id="pending-pincode" placeholder="Pincode" />
+            <button id="pending-search-btn" class="btn white">Search</button>
+          </div>
+          <table class="table"><thead><tr><th>Patient</th><th>Blood</th><th>Units</th><th>City</th><th>Pincode</th><th>Contact</th><th class="ml-col">ML Urgency</th><th>Urgency Level</th><th>Action</th></tr></thead><tbody id="pending-table"></tbody></table>
+        </section>
+
+        <section id="analytics" class="page"><h2>Analytics</h2><button class="btn red" id="open-analytics-modal">Open Analytics Chart</button></section>
+
+        <section id="manage-users" class="page"><h2>Manage Users</h2><table class="table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Action</th></tr></thead><tbody id="user-table"></tbody></table></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Matching modal -->
+  <div id="matches-modal" class="modal"><div class="modal-content">
+    <h3>Matching Donors</h3>
+    <table class="table"><thead><tr><th>Name</th><th>Blood</th><th>City</th><th>Pincode</th><th>Contact</th><th>Units</th><th>Match</th><th>Action</th></tr></thead>
+      <tbody id="match-modal-table"></tbody>
+    </table>
+    <div style="margin-top:12px;"><button id="close-matches-modal" class="btn small white">Close</button></div>
+  </div></div>
+
+  <!-- Request detail modal -->
+  <div id="request-detail-modal" class="modal"><div class="modal-content">
+    <h3>Request Details</h3>
+    <div id="request-detail-body"></div>
+    <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+      <button id="search-again-btn" class="btn small white">Search Again</button>
+      <button id="cancel-request-btn" class="btn small red-border cancel-btn">Cancel Request</button>
+      <button id="close-request-detail" class="btn small white">Close</button>
+    </div>
+  </div></div>
+
+  <!-- Analytics modal -->
+  <div id="analytics-modal" class="modal"><div class="modal-content">
+    <h3>Blood Units Analytics</h3>
+    <div class="chart-wrap"><canvas id="analytics-chart" width="600" height="360"></canvas></div>
+    <div style="margin-top:12px;"><button id="close-analytics-modal" class="btn small red">Close</button></div>
+  </div></div>
+
+  <!-- Add donor modal -->
+  <div id="donor-modal" class="modal"><div class="auth-card modal-card">
+    <h2>Add Donor</h2>
+    <form id="donor-modal-form" class="form">
+      <label>Name</label><input id="modal-donor-name" required />
+      <label>Blood Type</label><select id="modal-donor-blood" required><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+      <label>City</label><input id="modal-donor-location" required />
+      <label>Pincode (optional)</label><input id="modal-donor-pincode" />
+      <label>Contact</label><input id="modal-donor-contact" />
+      <label>Units</label><input id="modal-donor-units" type="number" min="1" value="1" />
+      <div style="margin-top:8px;"><button type="submit" class="btn red full">Add Donor</button></div>
+      <div style="margin-top:8px;"><button type="button" class="btn small white-border" id="close-donor-modal">Cancel</button></div>
+    </form>
+  </div></div>
+
+  <!-- Request modal -->
+  <div id="request-modal" class="modal"><div class="auth-card modal-card">
+    <h2>Request Blood</h2>
+    <form id="request-modal-form" class="form">
+      <label>Patient Name</label><input id="modal-patient-name" required />
+      <label>Blood Type</label><select id="modal-blood-type" required><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+      <label>Units</label><input id="modal-units" type="number" min="1" value="1" />
+      <label>City</label><input id="modal-location" required />
+      <label>Pincode (optional)</label><input id="modal-pincode" />
+      <label>Contact</label><input id="modal-contact" />
+      <div style="margin-top:8px;"><button type="submit" class="btn red full">Submit Request</button></div>
+      <div style="margin-top:8px;"><button type="button" class="btn small white-border" id="close-request-modal">Cancel</button></div>
+    </form>
+  </div></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
